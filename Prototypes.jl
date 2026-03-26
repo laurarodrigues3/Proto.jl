@@ -1,6 +1,6 @@
 # Prototypes.jl 
 
-##################Fase 1##################
+################## Fase 1 ##################
 
 
 # Define o conceito de Object
@@ -100,7 +100,7 @@ function get_slot(obj::Object, name::Symbol)
     error("Slot not found: $name")
 end
 
-##################Fase 2##################
+################## Fase 2 ##################
 
 # 1. Sobrecarga de Propriedades (Override da função getproperty e setproperty! originais do julia)
 function Base.getproperty(obj::Object, sym::Symbol)
@@ -165,7 +165,7 @@ lobby.clone = (self) -> clone(self)
 lobby.isA = (self, proto) -> is_in_delegation_chain(self, proto)
 lobby.respondsTo = (self, msg) -> has_slot(self, msg)
 
-################## Fase 3 - Gestão de Pais ##################
+################## Fase 3 ##################
 
 # Retorna o vetor de pais atual do objeto (obj.parents)
 function get_parents(obj::Object)
@@ -195,3 +195,21 @@ function set_parents!(obj::Object, parents::Object...)
     return obj
 end
 
+################## Fase 4 ##################
+
+# Troca a identidade interna de dois objetos (slots e parents)
+# As referências (ponteiros originais) mantêm-se iguais.
+# Retorna o objeto 'a' modificado.
+function become!(a::Object, b::Object)
+    # 1. Trocar as referências dos slots
+    temp_slots = a.slots
+    a.slots = b.slots
+    b.slots = temp_slots
+
+    # 2. Trocar as referências dos parents
+    temp_parents = a.parents
+    a.parents = b.parents
+    b.parents = temp_parents
+
+    return a
+end
