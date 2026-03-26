@@ -1,4 +1,4 @@
-# Prototypes.jl - Fase 1
+# Prototypes.jl 
 
 ##################Fase 1##################
 
@@ -39,7 +39,7 @@ function set_slot!(obj::Object, name::Symbol, value::Any)
 end
 
 # Cria um novo objeto que delega no lobby com os campos e valores passados em "otherfields"
-function object(; otherfields...) # otherfields será um iterável com os campos e valores passados nos argumentos da função
+function object(; otherfields...) # otherfields será um iterável de campos e valores passados nos argumentos da função (... - aceita qualquer número de argumentos)
     # 1. Novo objeto a delegar no lobby
     obj = Object(Dict{Symbol,Any}(), [lobby]) # cria um objeto com slots vazios e a delegar no lobby
 
@@ -127,13 +127,13 @@ end
 function send(obj::Object, msg::Symbol, args...)
     if has_slot(obj, msg)
         val = get_slot(obj, msg)
-        if isa(val, Function)
-            return val(obj, args...)
+        if isa(val, Function) #Verifica o tipo da variável
+            return val(obj, args...) #Executa a função e passa o objeto como self
         else
-            return val
+            return val #Se não for função, devolve o valor
         end
     else
-        return send(obj, :doesNotUnderstand, msg, args...)
+        return send(obj, :doesNotUnderstand, msg, args...) #Se não tiver o slot, chama o doesNotUnderstand
     end
 end
 
@@ -164,3 +164,34 @@ lobby.doesNotUnderstand = (self, msg, args...) -> error("Object does not underst
 lobby.clone = (self) -> clone(self)
 lobby.isA = (self, proto) -> is_in_delegation_chain(self, proto)
 lobby.respondsTo = (self, msg) -> has_slot(self, msg)
+
+################## Fase 3 - Gestão de Pais ##################
+
+# Retorna o vetor de pais atual do objeto (obj.parents)
+function get_parents(obj::Object)
+    return obj.parents
+end
+
+# Adiciona o parent ao final do vetor de pais de obj
+# A ordem de delegação resolve da esquerda para a direita, dando menor prioridade ao novo pai
+# Retorna o próprio objeto atualizado
+function add_parent!(obj::Object, parent::Object)
+    push!(obj.parents, parent)
+    return obj
+end
+
+# Remove a referência exata do parent do vetor de pais de obj
+# A comparação é feita por identidade (!==)
+# Retorna o próprio objeto atualizado
+function remove_parent!(obj::Object, parent::Object)
+    filter!(p -> p !== parent, obj.parents) # O filter remove elementos de um vetor que não satisfazem uma condição
+    return obj
+end
+
+# Substitui completamente a lista de pais do obj pelos objetos passados
+function set_parents!(obj::Object, parents::Object...)
+    empty!(obj.parents)
+    append!(obj.parents, parents)
+    return obj
+end
+
