@@ -5,16 +5,16 @@
 
 # Define o conceito de Object
 mutable struct Object
-    slots::Dict{Symbol, Any}
+    slots::Dict{Symbol,Any}
     parents::Vector{Object}
 
     # Construtor interno para um objeto vazio
     function Object()
-        new(Dict{Symbol, Any}(), Object[])
+        new(Dict{Symbol,Any}(), Object[])
     end
-    
+
     # Construtor interno com slots e pais (parents)
-    function Object(slots::Dict{Symbol, Any}, parents::Vector{Object})
+    function Object(slots::Dict{Symbol,Any}, parents::Vector{Object})
         new(slots, parents)
     end
 end
@@ -41,24 +41,24 @@ end
 # Cria um novo objeto que delega no lobby com os campos e valores passados em "otherfields"
 function object(; otherfields...) # otherfields será um iterável com os campos e valores passados nos argumentos da função
     # 1. Novo objeto a delegar no lobby
-    obj = Object(Dict{Symbol, Any}(), [lobby]) # cria um objeto com slots vazios e a delegar no lobby
-    
+    obj = Object(Dict{Symbol,Any}(), [lobby]) # cria um objeto com slots vazios e a delegar no lobby
+
     # 2. Preencher os slots locais a partir de otherfields
     for (key, value) in otherfields
         set_slot!(obj, key, value) # adiciona os campos e valores ao objeto
     end
-    
+
     return obj
 end
 
 # Cria um novo objeto que delega no prototype original
 function clone(original::Object; otherfields...)
-    clone = Object(Dict{Symbol, Any}(), [original]) # cria um objeto com slots vazios e a delegar no original
-    
+    clone = Object(Dict{Symbol,Any}(), [original]) # cria um objeto com slots vazios e a delegar no original
+
     for (key, value) in otherfields
         set_slot!(clone, key, value) # adiciona os campos e valores ao objeto
     end
-    
+
     return clone
 end
 
@@ -68,14 +68,14 @@ function has_slot(obj::Object, name::Symbol)
     if has_own_slot(obj, name)
         return true
     end
-    
+
     # 2. Procurar nos pais, porque não encontrou no próprio objeto
     for parent in obj.parents
         if has_slot(parent, name) # se encontrar no pai, retorna true
             return true
         end
     end
-    
+
     return false
 end
 
@@ -85,7 +85,7 @@ function get_slot(obj::Object, name::Symbol)
     if has_own_slot(obj, name)
         return obj.slots[name]
     end
-    
+
     # 2. Delegar para os pais
     for parent in obj.parents
         if has_slot(parent, name)
@@ -95,18 +95,22 @@ function get_slot(obj::Object, name::Symbol)
             return get_slot(parent, name)
         end
     end
-    
+
     # Não encontrado
-    error("Slot not found: $name") 
+    error("Slot not found: $name")
 end
 
 ##################Fase 2##################
 
-# 1. Sobrecarga de Propriedades
+# 1. Sobrecarga de Propriedades (Override da função getproperty e setproperty! originais do julia)
 function Base.getproperty(obj::Object, sym::Symbol)
+    #Determina se devolve dicionario (slots)/lista (parents) ou se devolve uma var (eg: ponto.x)
     if sym === :slots || sym === :parents
+        #se usasses obj.slots aqui dentro, o Julia chamaria getproperty outra vez, e o programa crashava com um stack overflow (loop infinito)
+        #Devolve o dicionario ou entao a lista
         return getfield(obj, sym)
     else
+        #devolve o valor do slot, ou entao chama o doesNotUnderstand
         return get_slot(obj, sym)
     end
 end
@@ -133,20 +137,29 @@ function send(obj::Object, msg::Symbol, args...)
     end
 end
 
-# Função auxiliar para o isA
-function is_in_delegation_chain(obj::Object, proto::Object)
-    if obj === proto
+# Verifica recursivamente se o objeto 'original' está na hierarquia (cadeia de delegação) de 'obj'.
+# Exemplo Prático (O Caso do Boby):
+# 1. Animal  (protótipo base) 
+# 2. Cão     (pai: Animal)
+# 3. Boby    (pai: Cão)
+# 
+# Se chamarmos is_in_delegation_chain(Boby, Animal):
+# - Boby é Animal? Não. -> Procura nos pais (Cão).
+# - Cão é Animal? Não.  -> Procura nos pais do Cão (Animal).
+# - Animal é Animal? Sim! -> Retorna true.
+function is_in_delegation_chain(obj::Object, original::Object)
+    if obj === original
         return true
     end
     for p in obj.parents
-        if is_in_delegation_chain(p, proto)
+        if is_in_delegation_chain(p, original)
             return true
         end
     end
     return false
 end
 
-# 3. Preenchimento do lobby
+# 3. Preenchimento do lobby, para que todos os objetos herdem os métodos do lobby, args recebidos + funcao a ser executada
 lobby.doesNotUnderstand = (self, msg, args...) -> error("Object does not understand message :$msg")
 lobby.clone = (self) -> clone(self)
 lobby.isA = (self, proto) -> is_in_delegation_chain(self, proto)
