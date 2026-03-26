@@ -38,7 +38,7 @@ println(send(boby_clone, :isA, object()))   # Esperado: false
 println(send(boby_clone, :respondsTo, :speak)) # Esperado: true
 println(send(boby_clone, :respondsTo, :fly))   # Esperado: false
 
-# 5. Testar o doesNotUnderstand (Descomenta a linha abaixo para testar)
+# 5. Testar o doesNotUnderstand (Descomente a linha abaixo para testar)
 println("\n--- Teste 5: doesNotUnderstand ---")
 # send(dog, :fly) 
-# Esperado: ERROR: Object does not understand message :fly
+# Esperado: ERRO: Object does not understand message :fly

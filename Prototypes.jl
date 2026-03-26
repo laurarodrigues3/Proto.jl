@@ -1,77 +1,77 @@
-# Prototypes.jl - Phase 1
+# Prototypes.jl - Fase 1
 
-##################Phase 1##################
+##################Fase 1##################
 
 
-#Defining Object concept
+# Define o conceito de Object
 mutable struct Object
     slots::Dict{Symbol, Any}
     parents::Vector{Object}
 
-    # Internal constructor for an empty object
+    # Construtor interno para um objeto vazio
     function Object()
         new(Dict{Symbol, Any}(), Object[])
     end
     
-    # Internal constructor with slots and parents
+    # Construtor interno com slots e pais (parents)
     function Object(slots::Dict{Symbol, Any}, parents::Vector{Object})
         new(slots, parents)
     end
 end
 
-# The root object of the system
+# O objeto raiz do sistema
 const lobby = Object()
 
-# Checks if the object has the slot directly defined
+# Verifica se o objeto tem o slot definido diretamente
 function has_own_slot(obj::Object, name::Symbol)
     return haskey(obj.slots, name)
 end
 
-# Returns the list of slots defined in the object
+# Retorna a lista de slots definidos no objeto
 function own_slots(obj::Object)
     return collect(keys(obj.slots))
 end
 
-# Adds or modifies a slot locally
+# Adiciona ou modifica um slot localmente
 function set_slot!(obj::Object, name::Symbol, value::Any)
     obj.slots[name] = value
     return value
 end
 
-# Creates a new object delegating to lobby with "otherfields" fields and values '2.'
-function object(; otherfields...) #otherfields será um array com os campos e valores passados nos argumentos da função
-    # 1. New object delegating to lobby
-    obj = Object(Dict{Symbol, Any}(), [lobby]) #cria um objeto com slots vazios e delegando para lobby
+# Cria um novo objeto que delega no lobby com os campos e valores passados em "otherfields"
+function object(; otherfields...) # otherfields será um iterável com os campos e valores passados nos argumentos da função
+    # 1. Novo objeto a delegar no lobby
+    obj = Object(Dict{Symbol, Any}(), [lobby]) # cria um objeto com slots vazios e a delegar no lobby
     
-    # 2. Fill local slots from otherfields
+    # 2. Preencher os slots locais a partir de otherfields
     for (key, value) in otherfields
-        set_slot!(obj, key, value) #adiciona os campos e valores ao objeto
+        set_slot!(obj, key, value) # adiciona os campos e valores ao objeto
     end
     
     return obj
 end
 
-# Creates a new object delegating to proto
+# Cria um novo objeto que delega no prototype original
 function clone(original::Object; otherfields...)
-    clone = Object(Dict{Symbol, Any}(), [original]) #cria um objeto com slots vazios e delegando para original
+    clone = Object(Dict{Symbol, Any}(), [original]) # cria um objeto com slots vazios e a delegar no original
     
     for (key, value) in otherfields
-        set_slot!(clone, key, value) #adiciona os campos e valores ao objeto
+        set_slot!(clone, key, value) # adiciona os campos e valores ao objeto
     end
     
     return clone
 end
 
-# Checks for slot existence in object or parents (depth-first, left-to-right)
+# Verifica a existência do slot no próprio objeto ou nos pais (pesquisa em profundidade, da esquerda para a direita)
 function has_slot(obj::Object, name::Symbol)
-    # 1. Local check
+    # 1. Verificação local
     if has_own_slot(obj, name)
         return true
     end
     
-    # 2. Check parents, porque nao encontrou no objeto em si
+    # 2. Procurar nos pais, porque não encontrou no próprio objeto
     for parent in obj.parents
-        if has_slot(parent, name) #se encontrar no pai, retorna true
+        if has_slot(parent, name) # se encontrar no pai, retorna true
             return true
         end
     end
@@ -79,30 +79,30 @@ function has_slot(obj::Object, name::Symbol)
     return false
 end
 
-# Retrieves slot value from object or parents
+# Obtém o valor do slot a partir do próprio objeto ou dos pais
 function get_slot(obj::Object, name::Symbol)
-    # 1. Local check
+    # 1. Verificação local
     if has_own_slot(obj, name)
         return obj.slots[name]
     end
     
-    # 2. Delegate to parents
+    # 2. Delegar para os pais
     for parent in obj.parents
         if has_slot(parent, name)
-            # We use has_slot to check before get_slot to follow the same DFS order
-            # though it might be slightly inefficient, it's safer for now.
-            # Actually, to be correct, we should return the value from the first parent that has it.
+            # Utilizamos has_slot para verificar antes de get_slot para seguir a mesma ordem de procura (DFS)
+            # embora possa ser um pouco ineficiente, é mais seguro por enquanto.
+            # Na verdade, para estar totalmente correto, deveríamos retornar o valor do primeiro pai que o tenha.
             return get_slot(parent, name)
         end
     end
     
-    # Not found
+    # Não encontrado
     error("Slot not found: $name") 
 end
 
-##################Phase 2##################
+##################Fase 2##################
 
-# 1. Property Overloading
+# 1. Sobrecarga de Propriedades
 function Base.getproperty(obj::Object, sym::Symbol)
     if sym === :slots || sym === :parents
         return getfield(obj, sym)
@@ -119,7 +119,7 @@ function Base.setproperty!(obj::Object, sym::Symbol, value)
     end
 end
 
-# 2. Function send
+# 2. Função send
 function send(obj::Object, msg::Symbol, args...)
     if has_slot(obj, msg)
         val = get_slot(obj, msg)
@@ -133,7 +133,7 @@ function send(obj::Object, msg::Symbol, args...)
     end
 end
 
-# Helper for isA
+# Função auxiliar para o isA
 function is_in_delegation_chain(obj::Object, proto::Object)
     if obj === proto
         return true
@@ -146,7 +146,7 @@ function is_in_delegation_chain(obj::Object, proto::Object)
     return false
 end
 
-# 3. Filling the lobby
+# 3. Preenchimento do lobby
 lobby.doesNotUnderstand = (self, msg, args...) -> error("Object does not understand message :$msg")
 lobby.clone = (self) -> clone(self)
 lobby.isA = (self, proto) -> is_in_delegation_chain(self, proto)

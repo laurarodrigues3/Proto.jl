@@ -1,41 +1,41 @@
-# test_prototypes.jl
+# test_1.jl
 include("Prototypes.jl")
 
-# Test suite
+# Conjunto de testes
 function run_tests()
-    println("Running tests for Phase 1...")
+    println("A correr testes para a Fase 1...")
     
-    # 1. Test basic object creation and slot access
+    # 1. Testar criação básica de objeto e acesso aos slots
     point = object(x=1, y=2)
     @assert get_slot(point, :x) == 1
     @assert get_slot(point, :y) == 2
-    println("✓ Basic object creation and slot access")
+    println("✓ Criação básica de objeto e acesso aos slots")
 
-    # 2. Test cloning and delegation
+    # 2. Testar clonagem e delegação
     point3d = clone(point, z=0)
     @assert get_slot(point3d, :x) == 1
     @assert get_slot(point3d, :y) == 2
     @assert get_slot(point3d, :z) == 0
-    println("✓ Cloning and delegation")
+    println("✓ Clonagem e delegação")
 
-    # 3. Test has_slot
+    # 3. Testar has_slot
     @assert has_slot(point3d, :x) == true
     @assert has_slot(point3d, :z) == true
     @assert has_slot(point3d, :w) == false
     println("✓ has_slot")
 
-    # 4. Test own_slots
+    # 4. Testar own_slots
     @assert :z in own_slots(point3d)
     @assert !(:x in own_slots(point3d))
     println("✓ own_slots")
 
-    # 5. Test set_slot!
+    # 5. Testar set_slot!
     set_slot!(point3d, :x, 10)
     @assert get_slot(point3d, :x) == 10
-    @assert get_slot(point, :x) == 1 # Original should be unchanged
-    println("✓ set_slot! override")
+    @assert get_slot(point, :x) == 1 # O original deve permanecer inalterado
+    println("✓ override do set_slot!")
 
-    println("All tests passed!")
+    println("Todos os testes passaram!")
 end
 
 run_tests()
