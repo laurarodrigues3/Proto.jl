@@ -213,3 +213,58 @@ function become!(a::Object, b::Object)
 
     return a
 end
+
+################## Fase 5 ##################
+
+# Um trait é apenas um objeto normal com métodos nos seus slots
+function trait(; methods...)
+    return object(; methods...)
+end
+
+# Adiciona os métodos do trait ao objeto que ele antes não tinha. Não substitui slots existentes
+function use_trait!(obj::Object, trait::Object)
+    for (name, value) in trait.slots
+        if !has_own_slot(obj, name)
+            set_slot!(obj, name, value)
+        end
+    end
+    return obj
+end
+
+# Junta vários traits num só trait novo
+# Deteta conflitos se dois traits definirem o mesmo slot e resolve-os usando o dicionário resolve
+function compose_traits(traits::Object...; resolve=Dict())
+    seen_slots = Dict{Symbol, Any}()
+    conflicts = Set{Symbol}()
+
+    # Identificar todos os slots e marcar os conflitos
+    for t in traits
+        for (name, value) in t.slots
+            if haskey(seen_slots, name)
+                if seen_slots[name] !== value # Se os valores/funções forem diferentes, há conflito
+                    push!(conflicts, name)
+                end
+            else
+                seen_slots[name] = value
+            end
+        end
+    end
+
+    # Criar um novo trait
+    new_trait = trait()
+
+    # Preencher os slots do novo trait e aplicar as resoluções onde necessário
+    for (name, value) in seen_slots
+        if name in conflicts
+            if haskey(resolve, name) # Se houver resolução para o conflito dada pelo utilizador
+                set_slot!(new_trait, name, resolve[name])
+            else
+                error("Trait conflict on: $name")
+            end
+        else
+            set_slot!(new_trait, name, value)
+        end
+    end
+
+    return new_trait
+end
