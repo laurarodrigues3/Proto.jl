@@ -124,7 +124,8 @@ function Base.setproperty!(obj::Object, sym::Symbol, value)
 end
 
 # 2. Função send
-function send(obj::Object, msg::Symbol, args...)
+function send(raw_obj::Any, msg::Symbol, args...)
+    obj = to_object(raw_obj)
     if has_slot(obj, msg)
         val = get_slot(obj, msg)
         if isa(val, Function) #Verifica o tipo da variável
@@ -267,4 +268,119 @@ function compose_traits(traits::Object...; resolve=Dict())
     end
 
     return new_trait
+end
+
+################## Fase 6 ##################
+
+# protótipo booleano true (executa o bloco se for true com base na troca de mensagens)
+const true_obj = object(
+    ifTrue = (self, block) -> send(block, :value),
+    ifFalse = (self, block) -> nothing,
+    ifTrueIfFalse = (self, t_block, f_block) -> send(t_block, :value),
+    not = (self) -> false_obj,
+    # está a ser aplicada a lógica normal de AND e OR (false - 0, true - 1)
+    and = (self, other) -> to_object(other),
+    or = (self, other) -> self
+)
+
+# protótipo booleano false (executa o bloco se for false com base na troca de mensagens)
+const false_obj = object(
+    ifTrue = (self, block) -> nothing,
+    ifFalse = (self, block) -> send(block, :value),
+    ifTrueIfFalse = (self, t_block, f_block) -> send(f_block, :value),
+    not = (self) -> true_obj,
+    # está a ser aplicada a lógica normal de AND e OR (false - 0, true - 1)
+    and = (self, other) -> self, #
+    or = (self, other) -> to_object(other)
+)
+
+function to_object(x::Object)
+    return x
+end
+
+function to_object(x::Bool)
+    if x
+        return true_obj
+    else
+        return false_obj
+    end
+end
+
+# ciclos em blocos (whileTrue / whileFalse)
+function to_object(f::Function)
+    return object(
+        value = (self, args...) -> f(args...), # executa a função
+        
+        whileTrue = (self, body_block) -> begin # executa o bloco se for verdade
+            # Avalia a condição e envia a mensagem :ifTrue
+            send(send(self, :value), :ifTrue, () -> begin 
+                # Se for verdade, executa o corpo
+                send(body_block, :value)
+                # E chama recursivamente (o loop em si!)
+                send(self, :whileTrue, body_block)
+            end)
+        end,
+
+        whileFalse = (self, body_block) -> begin # executa o bloco se for falso
+            # Avalia a condição e envia a mensagem :ifFalse
+            send(send(self, :value), :ifFalse, () -> begin
+                # Se for falso, executa o corpo
+                send(body_block, :value)
+                # E chama recursivamente
+                send(self, :whileFalse, body_block)
+            end)
+        end
+    )
+end
+
+
+function to_object(r::AbstractRange)
+    return object(
+        # itera sobre os elementos do range
+        var"do" = (self, block) -> begin
+            let current = first(r), fim = last(r), s = step(r)
+                # A condição avalia se ainda não passámos o fim consoante o passo (step)
+                send(() -> (s > 0 ? current <= fim : current >= fim), :whileTrue, () -> begin
+                    send(block, :value, current)
+                    current += s
+                end)
+            end
+        end,
+        # transforma o range numa lista
+        collect = (self) -> begin
+            res = []
+            send(self, :do, x -> push!(res, x))
+            return res
+        end,
+        # filtra os elementos do range com base num predicado 
+        select = (self, pred) -> begin
+            res = []
+            # o do é feito para iterar sobre os elemntos do range
+            send(self, :do, x -> send(send(pred, :value, x), :ifTrue, () -> push!(res, x))) #se um elemento do range verificar o predicado, adiciona-o à lista
+            # retorna lista filtrada
+            return res
+        end,
+        
+        #usado para reduzir o range a um único valor (usando um operador binário)
+        injectInto = (self, initial, bin_op) -> begin
+            acc = initial
+            send(self, :do, x -> acc = send(bin_op, :value, acc, x))
+            return acc
+        end,
+        # é criado um novo range com um passo diferente (ex: 1:10 -> 1:2:10)
+        by = (self, step_val) -> first(r):step_val:last(r)
+    )
+end
+
+function to_object(n::Number)
+    return object(
+        #cria um range de n até stop (ex: n=1, stop=10 -> 1:10)
+        to = (self, stop) -> n:stop,
+        
+        # Iterador de 0 até n-1 (usa o to para criar o range e o do para iterar sobre o mesmo)
+        var"do" = (self, block) -> send(send(0, :to, n - 1), :do, block),
+        
+        # Repete n vezes um bloco (uma função/método)
+        timesRepeat = (self, block) -> send(send(1, :to, n), :do, i -> send(block, :value))
+    )
 end
