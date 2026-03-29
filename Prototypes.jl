@@ -384,3 +384,70 @@ function to_object(n::Number)
         timesRepeat = (self, block) -> send(send(1, :to, n), :do, i -> send(block, :value))
     )
 end
+
+################## Fase 7 ##################
+
+# Função Auxiliar de Transformação de Blocos 
+function translate_blocks(ex)
+    if !(ex isa Expr)
+        return ex
+    end
+    # Verifica se é um literal de bloco (sintaxe [ ... ])
+    if ex.head == :vect || ex.head == :vcat || ex.head == :hcat
+        if isempty(ex.args)
+            # Se estiver vazio, retorna um bloco vazio
+            return Expr(:->, Expr(:tuple), Expr(:block))
+        end
+
+        last_arg = ex.args[end]
+        
+        # O parser agrupa o | com os seus dois limitadores imediatos
+        if last_arg isa Expr && last_arg.head == :call && last_arg.args[1] == :|
+            params = ex.args[1:end-1]
+            push!(params, last_arg.args[2]) # Extrai o último parâmetro preso ao `|`
+            
+            # O corpo é tudo o que vem depois do '|'
+            body = last_arg.args[3]
+            body = body isa Expr && body.head == :block ? body : Expr(:block, body)
+            
+            return Expr(:->, Expr(:tuple, params...), translate_blocks(body))
+        else
+            # Bloco sem parâmetros
+            body = length(ex.args) == 1 ? ex.args[1] : Expr(:block, ex.args...)
+            return Expr(:->, Expr(:tuple), translate_blocks(body))
+        end
+    else
+        return Expr(ex.head, map(translate_blocks, ex.args)...)
+    end
+end
+
+
+# 2. A Macro @send
+macro send(receiver, args...)
+    rec = translate_blocks(receiver)
+    
+    # Caso 1: Mensagem Unária pura (ex: @send dog speak)
+    if length(args) == 1 && args[1] isa Symbol
+        return esc(:( send($rec, $(QuoteNode(args[1]))) ))
+    end
+
+    # Caso 2: Mensagem Keyword ou Multi-Keyword
+    msg_name = ""
+    msg_args = []
+    
+    for arg in args
+        if arg isa QuoteNode && arg.value isa Symbol
+            sym_str = string(arg.value)
+            if isempty(msg_name)
+                msg_name = sym_str
+            else
+                msg_name *= uppercasefirst(sym_str)
+            end
+        else
+            push!(msg_args, translate_blocks(arg))
+        end
+    end
+    
+    # Monta a chamada final à função send
+    return esc(:( send($rec, $(QuoteNode(Symbol(msg_name))), $(msg_args...)) ))
+end
