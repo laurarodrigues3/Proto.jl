@@ -1,4 +1,4 @@
-# test_6.jl
+# test_6.jl - Tests Control Structures, prototype booleans, ranges, numbers, and loops.
 include("Prototypes.jl")
 
 function run_tests()

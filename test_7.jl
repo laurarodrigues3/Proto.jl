@@ -1,4 +1,4 @@
-# test_7.jl
+# test_7.jl - Tests syntactic sugar including block literals and the @send macro.
 include("Prototypes.jl")
 
 function run_tests()

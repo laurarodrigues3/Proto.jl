@@ -1,7 +1,6 @@
-# test_1.jl
+# test_1.jl - Tests basic Object creation, cloning, and fundamental slot management API.
 include("Prototypes.jl")
 
-# Test suite
 function run_tests()
     println("Running tests for Phase 1...")
     
@@ -32,7 +31,7 @@ function run_tests()
     # 5. Test set_slot!
     set_slot!(point3d, :x, 10)
     @assert get_slot(point3d, :x) == 10
-    @assert get_slot(point, :x) == 1 # The original must remain unchanged
+    @assert get_slot(point, :x) == 1 
     println("✓ set_slot! override")
 
     println("All tests passed!")

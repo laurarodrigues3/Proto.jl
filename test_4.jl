@@ -1,4 +1,4 @@
-# test_4.jl
+# test_4.jl - Tests the become! operation which swaps structural identities between objects.
 include("Prototypes.jl")
 
 function run_tests()
@@ -15,7 +15,7 @@ function run_tests()
     @assert batman.name == "Bruce Wayne"
     @assert superman.name == "Clark Kent"
 
-    # Let's test become!
+    # Test become!
     become!(batman, superman)
 
     # The references to the memory blocks remain the same

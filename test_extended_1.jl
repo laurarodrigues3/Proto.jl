@@ -1,4 +1,4 @@
-# test_extended.jl
+# test_extended_1.jl - Tests Class System implementation (Extension 1) and Object Browser (Extension 2).
 include("PrototypesExtended.jl")
 
 function run_tests()
@@ -23,7 +23,7 @@ function run_tests()
     # Override the :speak method
     @send Cat :define_method Symbol("speak") [self | "Meow!"]
 
-    # 4. Instantiate the classes (create objects from their factories)
+    # 4. Instantiate the classes 
     animal_instance = @send Animal new
     dog_instance = @send Dog new
     cat_instance = @send Cat new
@@ -34,7 +34,6 @@ function run_tests()
     @assert send(cat_instance, :speak) == "Meow!"
     println("✓ Method instantiation and overriding")
 
-    # Even though 'Dog' and 'Cat' override ':speak', they inherit ':eat' from the 'Animal' superclass via the instance_prototype chain
     @assert send(dog_instance, :eat, "a bone") == "Mmm, eating a bone"
     @assert send(cat_instance, :eat, "a fish") == "Mmm, eating a fish"
     println("✓ Superclass method inheritance")
@@ -55,8 +54,6 @@ function run_interactive_browser()
     browser(browser_test_puppy)
 end
 
-# Executar testes da lógica de classes
 run_tests()
 
-# Executar o browser interativo
 run_interactive_browser()

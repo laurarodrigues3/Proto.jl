@@ -1,4 +1,4 @@
-# test_2.jl
+# test_2.jl - Tests Property Overloading (dot syntax) and Message Passing via send().
 include("Prototypes.jl")
 
 function run_tests()

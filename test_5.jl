@@ -1,4 +1,4 @@
-# test_5.jl
+# test_5.jl - Tests Trait creation, utilization, and composition (including conflict resolution).
 include("Prototypes.jl")
 
 function run_tests()
@@ -12,11 +12,11 @@ function run_tests()
     println("✓ trait() creation")
 
     # 2. Test use_trait!
-    obj1 = object(a=100) # already has slot 'a'
+    obj1 = object(a=100) 
     use_trait!(obj1, t1)
-    @assert obj1.a == 100 # Not overwritten
-    @assert obj1.b == 2   # Added from trait
-    @assert send(obj1, :method) == "I am Trait 1" # Added from trait
+    @assert obj1.a == 100 
+    @assert obj1.b == 2   
+    @assert send(obj1, :method) == "I am Trait 1" 
     println("✓ use_trait!() handles existing slots")
 
     # 3. Test compose_traits (No Conflicts)
@@ -27,7 +27,7 @@ function run_tests()
     println("✓ compose_traits() without conflicts")
 
     # 4. Test compose_traits (With Conflicts and ERROR)
-    t3 = trait(b=99, e=5) # 'b' conflicts with t1 (value 2 vs 99)
+    t3 = trait(b=99, e=5) 
     caught = false
     try
         compose_traits(t1, t3)

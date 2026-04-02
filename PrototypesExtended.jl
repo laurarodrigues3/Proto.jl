@@ -1,39 +1,33 @@
 # PrototypesExtended.jl
 include("Prototypes.jl")
 
-# 1. Create the global base prototype Class
+# Extension 1: Class System - Extends the prototype model to support class-based instantiation.
+
+# The global base prototype Class
 const Class = object()
 
-# :instance_prototype acts as the blueprint that will store the class methods
+# The :instance_prototype acts as the blueprint that will store the class methods
 set_slot!(Class, :instance_prototype, object())
 
 # :subclass creates a new class that inherits from the current one
 set_slot!(Class, :subclass, (self) -> begin
-    # The subclass is a clone of the current class
     new_class = clone(self)
-    # The blueprint of the subclass instances is a clone of the superclass blueprint (to inherit methods!)
     set_slot!(new_class, :instance_prototype, clone(self.instance_prototype))
     return new_class
 end)
 
 # :new instantiates the class from its blueprint
 set_slot!(Class, :new, (self) -> begin
-    # Instantiating is just cloning the class blueprint
     return clone(self.instance_prototype)
 end)
 
 # :define_method adds new methods to the class blueprint
 set_slot!(Class, :define_method, (self, name::Symbol, func::Function) -> begin
-    # Defines the method in the blueprint so that all instances (clones) receive it
     set_slot!(self.instance_prototype, name, func)
     return self
 end)
 
-
-
-# =====================================================================
-# Extension 2: Object Browser
-# =====================================================================
+# Extension 2: Object Browser - Interactive text-based REPL tool for traversing delegation chains.
 
 function browser(obj::Object)
     current_obj = obj
@@ -46,7 +40,6 @@ function browser(obj::Object)
         println("Enter 0 to close the tool.")
         println("-----------------------------------------")
         
-        # Current Object Identification
         obj_name = "Anonymous Object"
         try
             if has_slot(current_obj, :name)
@@ -64,7 +57,6 @@ function browser(obj::Object)
         end
         println("-"^42)
         
-        # 1. Show Local Slots
         slots = own_slots(current_obj)
         if isempty(slots)
             println(" Local Slots: (None)")
@@ -74,7 +66,6 @@ function browser(obj::Object)
             println("  ---------------|-----------------------")
             for name in slots
                 val = get_slot(current_obj, name)
-                # Format alignment
                 name_str = rpad(string(name), 14)
                 if val isa Function
                     println("  $name_str | <function>")
@@ -89,7 +80,6 @@ function browser(obj::Object)
         end
         println("-"^42)
         
-        # 2. Show Parents
         parents_list = get_parents(current_obj)
         if isempty(parents_list)
             println(" Parents: (None - Top of Chain)")
@@ -114,7 +104,6 @@ function browser(obj::Object)
         end
         println("="^42)
         
-        # 3. Read Input and Navigate
         print("Option » ")
         input_str = strip(readline())
         
@@ -132,4 +121,3 @@ function browser(obj::Object)
         end
     end
 end
-

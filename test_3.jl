@@ -1,4 +1,4 @@
-# test_3.jl
+# test_3.jl - Tests Multiple Inheritance, Parents Delegation Chain, and Parent Management.
 include("Prototypes.jl")
 
 function run_tests()
@@ -9,7 +9,6 @@ function run_tests()
     obj2 = object(name="Object 2", value=20)
     obj3 = object(name="Object 3", value=30)
 
-    # Main object
     main_obj = object(name="Main Object")
 
     # 1. Test get_parents (initially delegates to the lobby)
