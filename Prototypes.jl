@@ -339,8 +339,9 @@ function to_object(r::AbstractRange)
         # itera sobre os elementos do range
         var"do" = (self, block) -> begin
             let current = first(r), fim = last(r), s = step(r)
-                # A condição avalia se ainda não passámos o fim consoante o passo (step)
-                send(() -> (s > 0 ? current <= fim : current >= fim), :whileTrue, () -> begin
+                # Seleciona o comparador via mensagem do sistema de protótipos (sem ternário Julia)
+                cmp = send(s > 0, :ifTrueIfFalse, () -> (<=), () -> (>=))
+                send(() -> cmp(current, fim), :whileTrue, () -> begin
                     send(block, :value, current)
                     current += s
                 end)
