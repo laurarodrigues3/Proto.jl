@@ -30,47 +30,6 @@ set_slot!(Class, :define_method, (self, name::Symbol, func::Function) -> begin
 end)
 
 
-# =====================================================================
-# Demonstration and Testing
-# =====================================================================
-println("======================================================")
-println("Demonstration: Class System built through Prototypes")
-println("======================================================")
-
-# 1. Create a Base 'Animal' class
-Animal = @send Class subclass
-@send Animal :define_method Symbol("speak") [self | "I am an abstract animal!"]
-
-# Add a generic method that all animals inherit from the superclass
-@send Animal :define_method Symbol("eat") [self, food | "Mmm, eating " * food]
-
-# 2. Create a 'Dog' subclass
-Dog = @send Animal subclass
-# Override the :speak method
-@send Dog :define_method Symbol("speak") [self | "Woof! Woof!"]
-
-# 3. Create a 'Cat' subclass
-Cat = @send Animal subclass
-# Override the :speak method
-@send Cat :define_method Symbol("speak") [self | "Meow!"]
-
-# 4. Instantiate the classes (create objects from their factories)
-animal_instance = @send Animal new
-dog_instance = @send Dog new
-cat_instance = @send Cat new
-
-# 5. Test the behaviors
-println("Animal says:   ", @send animal_instance speak)
-println("Dog says:      ", @send dog_instance speak)
-println("Cat says:      ", @send cat_instance speak)
-
-println("\n--- Inheritance Test ---")
-# Even though 'Dog' and 'Cat' override ':speak', they inherit ':eat' from the 'Animal' superclass via the instance_prototype chain
-println("Dog eating:  ", @send dog_instance :eat "a bone")
-println("Cat eating:  ", @send cat_instance :eat "a fish")
-
-println("\n======================================================")
-println("All tests worked successfully!")
 
 # =====================================================================
 # Extension 2: Object Browser
@@ -79,7 +38,6 @@ println("All tests worked successfully!")
 function browser(obj::Object)
     current_obj = obj
     while true
-        println("\n\n\n")
         println("╔════════════════════════════════════════╗")
         println("║              OBJECT BROWSER            ║")
         println("╚════════════════════════════════════════╝")
@@ -175,12 +133,3 @@ function browser(obj::Object)
     end
 end
 
-# =====================================================================
-# Interactive Object Browser Test
-# =====================================================================
-browser_test_animal = object(type="Animal Prototype", legs=4, breathe=(self) -> "Breathing...")
-browser_test_dog = clone(browser_test_animal, type="Dog Prototype", tail=true, bark=(self) -> "Woof!")
-browser_test_puppy = clone(browser_test_dog, type="Puppy Instance", name="Rex", age=1)
-
-println("\nStarting Object Browser...")
-browser(browser_test_puppy)
