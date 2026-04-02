@@ -279,7 +279,7 @@ const true_obj = object(
     ifTrueIfFalse = (self, t_block, f_block) -> send(t_block, :value),
     not = (self) -> false_obj,
     # está a ser aplicada a lógica normal de AND e OR (false - 0, true - 1)
-    and = (self, other) -> to_object(other),
+    and = (self, other) -> other,
     or = (self, other) -> self
 )
 
@@ -291,7 +291,7 @@ const false_obj = object(
     not = (self) -> true_obj,
     # está a ser aplicada a lógica normal de AND e OR (false - 0, true - 1)
     and = (self, other) -> self, #
-    or = (self, other) -> to_object(other)
+    or = (self, other) -> other
 )
 
 function to_object(x::Object)
