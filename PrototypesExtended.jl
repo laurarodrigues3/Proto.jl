@@ -79,14 +79,14 @@ println("All tests worked successfully!")
 function browser(obj::Object)
     current_obj = obj
     while true
-        println("\n"^3)
+        println("\n\n\n")
         println("╔════════════════════════════════════════╗")
         println("║              OBJECT BROWSER            ║")
         println("╚════════════════════════════════════════╝")
         println("Navigate through the prototype system hierarchy.")
         println("Enter the parent number to go up the chain.")
         println("Enter 0 to close the tool.")
-        println("-"^42)
+        println("-----------------------------------------")
         
         # Current Object Identification
         obj_name = "Anonymous Object"
