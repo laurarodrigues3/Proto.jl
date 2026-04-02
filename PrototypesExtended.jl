@@ -1,79 +1,79 @@
 # PrototypesExtended.jl
 include("Prototypes.jl")
 
-# 1. Criar o protótipo base global Class
+# 1. Create the global base prototype Class
 const Class = object()
 
-# :instance_prototype atua como o molde (blueprint) que armazenará os métodos da classe
+# :instance_prototype acts as the blueprint that will store the class methods
 set_slot!(Class, :instance_prototype, object())
 
-# :subclass cria uma nova classe que herda da atual
+# :subclass creates a new class that inherits from the current one
 set_slot!(Class, :subclass, (self) -> begin
-    # A subclasse é um clone da classe atual
+    # The subclass is a clone of the current class
     new_class = clone(self)
-    # O molde das instâncias da subclasse é um clone do molde da superclasse (para herdar os métodos!)
+    # The blueprint of the subclass instances is a clone of the superclass blueprint (to inherit methods!)
     set_slot!(new_class, :instance_prototype, clone(self.instance_prototype))
     return new_class
 end)
 
-# :new instancia a classe a partir do seu molde
+# :new instantiates the class from its blueprint
 set_slot!(Class, :new, (self) -> begin
-    # Instanciar é apenas clonar o molde (blueprint) da classe
+    # Instantiating is just cloning the class blueprint
     return clone(self.instance_prototype)
 end)
 
-# :define_method adiciona novos métodos ao molde da classe
+# :define_method adds new methods to the class blueprint
 set_slot!(Class, :define_method, (self, name::Symbol, func::Function) -> begin
-    # Define o método no molde para que todas as instâncias (clones) o recebam
+    # Defines the method in the blueprint so that all instances (clones) receive it
     set_slot!(self.instance_prototype, name, func)
     return self
 end)
 
 
 # =====================================================================
-# Demonstração e Teste
+# Demonstration and Testing
 # =====================================================================
 println("======================================================")
-println("Demonstração: Sistema de Classes construído por Protótipos")
+println("Demonstration: Class System built through Prototypes")
 println("======================================================")
 
-# 1. Criar uma classe Base 'Animal'
+# 1. Create a Base 'Animal' class
 Animal = @send Class subclass
 @send Animal :define_method Symbol("speak") [self | "I am an abstract animal!"]
 
-# Adicionar um método genérico que todos os animais herdam a partir da superclasse
+# Add a generic method that all animals inherit from the superclass
 @send Animal :define_method Symbol("eat") [self, food | "Mmm, eating " * food]
 
-# 2. Criar uma subclasse 'Dog'
+# 2. Create a 'Dog' subclass
 Dog = @send Animal subclass
-# Fazer 'override' do método :speak
+# Override the :speak method
 @send Dog :define_method Symbol("speak") [self | "Woof! Woof!"]
 
-# 3. Criar uma subclasse 'Cat'
+# 3. Create a 'Cat' subclass
 Cat = @send Animal subclass
-# Fazer 'override' do método :speak
+# Override the :speak method
 @send Cat :define_method Symbol("speak") [self | "Meow!"]
 
-# 4. Instanciar as classes (criar objetos a partir das suas fábricas)
+# 4. Instantiate the classes (create objects from their factories)
 animal_instance = @send Animal new
 dog_instance = @send Dog new
 cat_instance = @send Cat new
 
-# 5. Testar os comportamentos
-println("Animal diz:   ", @send animal_instance speak)
-println("Dog diz:      ", @send dog_instance speak)
-println("Cat diz:      ", @send cat_instance speak)
+# 5. Test the behaviors
+println("Animal says:   ", @send animal_instance speak)
+println("Dog says:      ", @send dog_instance speak)
+println("Cat says:      ", @send cat_instance speak)
 
-println("\n--- Teste de Herança ---")
-# Apesar do 'Dog' e 'Cat' fazerem override do ':speak', eles herdam o ':eat' da superclasse 'Animal' via a cadeia do instance_prototype
-println("Dog a comer:  ", @send dog_instance :eat "a bone")
-println("Cat a comer:  ", @send cat_instance :eat "a fish")
+println("\n--- Inheritance Test ---")
+# Even though 'Dog' and 'Cat' override ':speak', they inherit ':eat' from the 'Animal' superclass via the instance_prototype chain
+println("Dog eating:  ", @send dog_instance :eat "a bone")
+println("Cat eating:  ", @send cat_instance :eat "a fish")
 
 println("\n======================================================")
-println("Todos os testes funcionaram com sucesso!")
+println("All tests worked successfully!")
 
 # =====================================================================
-# Extensão 2: Object Browser
+# Extension 2: Object Browser
 # =====================================================================
 
 function browser(obj::Object)
@@ -83,13 +83,13 @@ function browser(obj::Object)
         println("╔════════════════════════════════════════╗")
         println("║              OBJECT BROWSER            ║")
         println("╚════════════════════════════════════════╝")
-        println("Navegue pela hierarquia do sistema de protótipos.")
-        println("Introduza o número do pai para subir na cadeia.")
-        println("Introduza 0 para fechar a ferramenta.")
+        println("Navigate through the prototype system hierarchy.")
+        println("Enter the parent number to go up the chain.")
+        println("Enter 0 to close the tool.")
         println("-"^42)
         
-        # Identificação do Objeto Atual
-        obj_name = "Objeto Anónimo"
+        # Current Object Identification
+        obj_name = "Anonymous Object"
         try
             if has_slot(current_obj, :name)
                 obj_name = get_slot(current_obj, :name)
@@ -100,23 +100,23 @@ function browser(obj::Object)
         end
         
         if current_obj === lobby
-            println("A Inspecionar: Lobby (Root)")
+            println("Inspecting: Lobby (Root)")
         else
-            println("A Inspecionar: [ $obj_name ]")
+            println("Inspecting: [ $obj_name ]")
         end
         println("-"^42)
         
-        # 1. Mostrar os Slots Locais
+        # 1. Show Local Slots
         slots = own_slots(current_obj)
         if isempty(slots)
-            println(" Slots Locais: (Nenhum)")
+            println(" Local Slots: (None)")
         else
-            println(" Slots Locais:")
-            println("  NOME           | VALOR")
+            println(" Local Slots:")
+            println("  NAME           | VALUE")
             println("  ---------------|-----------------------")
             for name in slots
                 val = get_slot(current_obj, name)
-                # Formatar alinhamento
+                # Format alignment
                 name_str = rpad(string(name), 14)
                 if val isa Function
                     println("  $name_str | <function>")
@@ -131,17 +131,17 @@ function browser(obj::Object)
         end
         println("-"^42)
         
-        # 2. Mostrar os Pais (Parents)
+        # 2. Show Parents
         parents_list = get_parents(current_obj)
         if isempty(parents_list)
-            println(" Pais: (Nenhum - Topo da Cadeia)")
+            println(" Parents: (None - Top of Chain)")
         else
-            println(" Pais na Cadeia de Delegação:")
+            println(" Parents in Delegation Chain:")
             for (idx, p) in enumerate(parents_list)
                 if p === lobby
                     println("  [$idx] Lobby (Root)")
                 else
-                    p_name = "Pai Object"
+                    p_name = "Parent Object"
                     try
                         if has_slot(p, :name)
                             p_name = get_slot(p, :name)
@@ -150,18 +150,18 @@ function browser(obj::Object)
                         end
                     catch
                     end
-                    println("  [$idx] $p_name (Slots listados: $(length(own_slots(p))))")
+                    println("  [$idx] $p_name (Listed slots: $(length(own_slots(p))))")
                 end
             end
         end
         println("="^42)
         
-        # 3. Ler Input e Navegar
-        print("Opção » ")
+        # 3. Read Input and Navigate
+        print("Option » ")
         input_str = strip(readline())
         
         if input_str == "0"
-            println("\n A fechar o Object Browser.\n")
+            println("\n Closing Object Browser.\n")
             break
         end
         
@@ -169,18 +169,18 @@ function browser(obj::Object)
         if idx !== nothing && 1 <= idx <= length(parents_list)
             current_obj = parents_list[idx]
         else
-            println("\n[!] Input inválido. Tente apontar para o ID do parent.")
+            println("\n[!] Invalid input. Try pointing to the parent ID.")
             sleep(1.5)
         end
     end
 end
 
 # =====================================================================
-# Teste Interativo do Object Browser
+# Interactive Object Browser Test
 # =====================================================================
 browser_test_animal = object(type="Animal Prototype", legs=4, breathe=(self) -> "Breathing...")
 browser_test_dog = clone(browser_test_animal, type="Dog Prototype", tail=true, bark=(self) -> "Woof!")
 browser_test_puppy = clone(browser_test_dog, type="Puppy Instance", name="Rex", age=1)
 
-println("\nA arrancar o Object Browser...")
+println("\nStarting Object Browser...")
 browser(browser_test_puppy)
