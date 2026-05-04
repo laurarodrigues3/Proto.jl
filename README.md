@@ -80,3 +80,17 @@ When a message cannot be resolved in its local scope, the object traverses its a
 
 By converting Julia numbers, booleans, and functions lazily into corresponding prototype wrappers (`to_object`), the system creates an elegant operational sandbox that mirrors deep conceptual OOP mechanics.
 
+## Getting Started
+
+### Prerequisites
+- [Julia 1.12+](https://julialang.org/downloads/)
+
+### Running
+```bash
+julia Prototypes.jl
+```
+
+For the extended features (emergent class system, object browser):
+```bash
+julia PrototypesExtended.jl
+```
